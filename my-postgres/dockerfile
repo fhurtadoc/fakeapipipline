@@ -1,0 +1,4 @@
+FROM postgres:latest
+
+# Copia los scripts dentro del directorio oficial de inicialización de Postgres
+COPY initdb/*.sql /docker-entrypoint-initdb.d/

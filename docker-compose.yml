@@ -1,0 +1,66 @@
+services:
+  db:
+    build: ./my-postgres
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5436:5432"
+    networks:
+      - my_network
+
+  scripts:
+     build: ./scripts_etl
+     container_name: python_script
+     env_file:
+      - .env
+     volumes:
+      - ./scripts_etl:/scripts_etl
+     working_dir: /scripts_etl
+     command: python main.py --t
+     networks:
+      - my_network
+
+  minio2:
+    image: minio/minio:latest
+    container_name: minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"   # API S3
+      - "9090:9090"   # Consola Web
+    environment:
+      MINIO_ROOT_USER:  ${MINIO_USER} 
+      MINIO_ROOT_PASSWORD: ${MINIO_PASS}
+    command: server /data --console-address ":9090"
+    volumes:
+      - ./data:/data
+    networks:
+      - my_network   # 🔹 Conectamos MinIO a tu red
+
+  mc2:
+    image: minio/mc:latest
+    container_name: minio-client
+    depends_on:
+      - minio2
+    entrypoint: >
+      /bin/sh -c "
+        echo '⏳ Waiting for MinIO to be ready...';
+        until mc alias set local http://minio2:9000 minioadmin minioadmin123 2>/dev/null; do
+          sleep 3;
+        done;
+        echo '✅ MinIO is ready. Creating bucket...';
+        mc mb -p local/fake.store || echo '⚠️ Bucket already exists';
+        echo '✅ Bucket creation finished.';
+        exit 0;
+      "
+    networks:
+     - my_network 
+
+networks:
+  my_network:
+    driver: bridge
+volumes:
+  db_data:

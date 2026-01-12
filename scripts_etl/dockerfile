@@ -1,0 +1,13 @@
+# Imagen base oficial de Python
+FROM python:3.11-slim
+# Crea y establece el directorio de trabajo
+WORKDIR /scripts_etl
+
+# Copia los archivos del proyecto (si hay requirements.txt)
+COPY ./ ./
+
+# Instala dependencias si existe un requirements.txt
+RUN if [ -f requirements.txt ]; then pip install --no-cache-dir -r requirements.txt; fi
+
+# Comando por defecto (puede ser sobrescrito por docker-compose)
+CMD ["python", "main.py", "--t"]
